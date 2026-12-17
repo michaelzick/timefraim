@@ -1,3 +1,4 @@
+import { createRateLimit } from "./rate-limit.ts";
 import type { Hono } from "hono";
 import { getErrorResponse } from "../../../apps/server/src/http/api-errors.ts";
 import type { ApiRoute, RequestContext } from "../../../apps/server/src/http/api-routes.ts";
@@ -33,6 +34,7 @@ async function readJsonBody(request: Request): Promise<unknown> {
 // Hono counterpart of apps/server/src/http/fastify-adapter.ts: same route
 // table, same bearer auth, same error envelope ({ code, message, requestId }).
 export function mountApiRoutes(app: Hono, routes: ApiRoute[], service: PlannerService) {
+  const retryAfter = createRateLimit();
   for (const route of routes) {
     app.on(route.method, route.path, async (c) => {
       const requestId = crypto.randomUUID();
@@ -40,14 +42,23 @@ export function mountApiRoutes(app: Hono, routes: ApiRoute[], service: PlannerSe
         const context: RequestContext = {
           params: c.req.param(),
           query: c.req.query(),
-          body: await readJsonBody(c.req.raw),
+          body: undefined,
         };
-        const result = route.auth === "none"
-          ? await route.handler(context, service)
-          : await route.handler(
-            { ...context, user: await requireAuthenticatedUser(c.req.header("authorization")) },
-            service,
-          );
+        if (route.auth === "none") {
+          context.body = await readJsonBody(c.req.raw);
+          return jsonResponse(await route.handler(context, service), 200, requestId);
+        }
+        const user = await requireAuthenticatedUser(c.req.header("authorization"));
+        const seconds = retryAfter(user.id);
+        if (seconds) {
+          const response = jsonResponse({
+            code: "rate_limited", message: "Too many requests. Try again later.", requestId,
+          }, 429, requestId);
+          response.headers.set("Retry-After", String(seconds));
+          return response;
+        }
+        context.body = await readJsonBody(c.req.raw);
+        const result = await route.handler({ ...context, user }, service);
         return jsonResponse(result, 200, requestId);
       } catch (error) {
         const { code, message, status } = getErrorResponse(error);

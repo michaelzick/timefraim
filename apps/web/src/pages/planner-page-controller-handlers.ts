@@ -164,7 +164,7 @@ export function createPlannerPageHandlers(args: {
         args.selectedTask.id,
         buildPlannerTaskUpdateInput(args.selectedTask, values),
       );
-      args.detailForm.reset(values as TaskFormValues);
+      args.detailForm.reset(values);
     } catch (error) {
       showActionError("Failed to save the task. Please try again.", error);
     }

@@ -2,8 +2,8 @@ import { PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { useDeferredValue, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { filterQueueTasks, filterTasksByCategory, getSelectedCalendarEventId, resolveSelectedCalendarEvent, resolveTaskSelection, selectDoneTasks, type PlannerSelection, type SelectedTaskSource, type TaskCategoryFilter } from "@/features/planner/planner-page-selection";
-import { EMPTY_CREATE_TASK_VALUES, getTaskFormValues, type LocalPlannerTaskInput } from "@/features/planner/planner-page-utils";
-import { type CalendarEventFormValues, type CreateTaskValues, type PlannerPageProps, type PlannerScheduleBlockUpdateInput, type PlannerTaskUpdateInput, type TaskFormValues } from "@/features/planner/types";
+import { EMPTY_CREATE_TASK_VALUES, getTaskFormValues } from "@/features/planner/planner-page-utils";
+import { type CalendarEventFormValues, type CreateTaskValues, type PlannerPageProps, type TaskFormValues } from "@/features/planner/types";
 import { useAltKey } from "@/hooks/use-alt-key";
 import { createPlannerMutationHandlers } from "@/pages/planner-page-actions";
 import { createPlannerPageHandlers } from "@/pages/planner-page-controller-handlers";
@@ -40,9 +40,9 @@ export function usePlannerPageController({
   | "onDuplicateScheduleBlock"
   | "onStartTimer"
 >) {
-  const createTask = onCreateTask as (values: LocalPlannerTaskInput) => Promise<unknown>;
-  const updateTask = onUpdateTask as (taskId: string, values: PlannerTaskUpdateInput) => Promise<unknown>;
-  const updateScheduleBlock = onUpdateScheduleBlock as (scheduleBlockId: string, values: PlannerScheduleBlockUpdateInput) => Promise<unknown>;
+  const createTask = onCreateTask;
+  const updateTask = onUpdateTask;
+  const updateScheduleBlock = onUpdateScheduleBlock;
   const [selectedTaskState, setSelectedTaskState] = useState<{
     taskId: string | null;
     source: SelectedTaskSource;

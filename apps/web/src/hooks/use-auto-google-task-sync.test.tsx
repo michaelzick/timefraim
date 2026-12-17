@@ -37,10 +37,12 @@ describe("useAutoGoogleTaskSync", () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
   it("syncs on load, focus, and interval while enabled", async () => {
+    vi.useFakeTimers();
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
     renderHook(
@@ -55,16 +57,19 @@ describe("useAutoGoogleTaskSync", () => {
       { wrapper: createWrapper(queryClient) },
     );
 
-    await waitFor(() => expect(api.syncCalendar).toHaveBeenCalledTimes(1));
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    expect(api.syncCalendar).toHaveBeenCalledTimes(1);
     expect(api.syncCalendar).toHaveBeenNthCalledWith(1, "token", "2026-04-06", expect.any(Number));
 
-    void act(() => window.dispatchEvent(new Event("focus")));
-    await waitFor(() => expect(api.syncCalendar).toHaveBeenCalledTimes(2));
+    await act(async () => { window.dispatchEvent(new Event("focus")); });
+    expect(api.syncCalendar).toHaveBeenCalledTimes(2);
 
-    await waitFor(() => expect(api.syncCalendar.mock.calls.length).toBeGreaterThanOrEqual(3));
+    await act(async () => { await vi.advanceTimersByTimeAsync(10); });
+    expect(api.syncCalendar).toHaveBeenCalledTimes(3);
   });
 
   it("skips syncs when disabled or hidden", async () => {
+    vi.useFakeTimers();
     const disabledClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
     renderHook(
@@ -106,8 +111,8 @@ describe("useAutoGoogleTaskSync", () => {
     expect(api.syncCalendar).not.toHaveBeenCalled();
 
     visibilitySpy.mockReturnValue("visible");
-    void act(() => document.dispatchEvent(new Event("visibilitychange")));
-    await waitFor(() => expect(api.syncCalendar).toHaveBeenCalledTimes(1));
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    expect(api.syncCalendar).toHaveBeenCalledTimes(1);
   });
 
   it("does not overlap sync requests", async () => {

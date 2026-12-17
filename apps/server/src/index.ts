@@ -6,6 +6,8 @@ import Fastify from "fastify";
 import { env } from "./config/env.ts";
 import { createOriginPolicy } from "./http/cors-policy.ts";
 import { registerHttpRoutes } from "./http/fastify-adapter.ts";
+import { registerRateLimit } from "./http/rate-limit.ts";
+import { getErrorResponse } from "./http/api-errors.ts";
 import { requireMcpProfile } from "./http/auth.ts";
 import { createMcpServer } from "./mcp/create-mcp-server.ts";
 import { PlannerService } from "./services/planner-service.ts";
@@ -24,6 +26,7 @@ const mcpSessions = new Map<
   string,
   {
     transport: StreamableHTTPServerTransport;
+    profile: ReturnType<typeof requireMcpProfile>;
   }
 >();
 
@@ -37,7 +40,8 @@ await app.register(cors, {
   exposedHeaders: ["Mcp-Session-Id"],
 });
 
-void registerHttpRoutes(app, plannerService);
+await registerRateLimit(app);
+registerHttpRoutes(app, plannerService);
 
 app.post("/mcp", async (request, reply) => {
   try {
@@ -48,7 +52,13 @@ app.post("/mcp", async (request, reply) => {
     let transport: StreamableHTTPServerTransport | undefined;
 
     if (sessionId) {
-      transport = mcpSessions.get(sessionId)?.transport;
+      const session = mcpSessions.get(sessionId);
+      if (!session || session.profile !== profile) {
+        return reply.status(404).send({
+          jsonrpc: "2.0", error: { code: -32001, message: "Session not found" }, id: null,
+        });
+      }
+      transport = session.transport;
     }
 
     if (!transport && !isInitializeRequest(request.body)) {
@@ -67,7 +77,7 @@ app.post("/mcp", async (request, reply) => {
         sessionIdGenerator: () => crypto.randomUUID(),
         enableJsonResponse: true,
         onsessioninitialized: (nextSessionId) => {
-          mcpSessions.set(nextSessionId, { transport: transport! });
+          mcpSessions.set(nextSessionId, { transport: transport!, profile });
         },
       });
       const server = createMcpServer(plannerService, profile);
@@ -77,13 +87,14 @@ app.post("/mcp", async (request, reply) => {
     void reply.hijack();
     await transport.handleRequest(request.raw, reply.raw, request.body);
   } catch (error) {
-    app.log.error(error);
+    const { status, message } = getErrorResponse(error);
+    if (status >= 500) request.log.error({ requestId: request.id }, "MCP request failed");
     if (!reply.sent) {
-      return reply.status(401).send({
+      return reply.status(status).send({
         jsonrpc: "2.0",
         error: {
           code: -32001,
-          message: (error as Error).message,
+          message,
         },
         id: null,
       });
