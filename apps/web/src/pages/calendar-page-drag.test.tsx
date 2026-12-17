@@ -11,7 +11,7 @@ import { getTimezoneOffsetForDate } from "@/lib/utils";
 import { CalendarPage } from "@/pages/calendar-page";
 import { buildTask } from "@/test/fixtures";
 
-const drop = vi.hoisted(() => ({ event: null as unknown }));
+const drop = vi.hoisted((): { event: unknown } => ({ event: null }));
 
 vi.mock("sonner", () => ({
   toast: { error: vi.fn(), success: vi.fn() },

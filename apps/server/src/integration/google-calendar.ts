@@ -51,7 +51,7 @@ function mapGoogleEventRecord(
     isAppManaged: event.extendedProperties?.private?.origin === "timefraim",
     backgroundColor: eventColors.backgroundColor,
     foregroundColor: eventColors.foregroundColor,
-    rawPayload: event as Record<string, unknown>,
+    rawPayload: event,
     scheduleBlockId: event.extendedProperties?.private?.scheduleBlockId ?? null,
     externalUpdatedAt: event.updated ?? null,
     sourceCalendarId,

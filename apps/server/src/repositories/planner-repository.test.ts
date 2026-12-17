@@ -26,7 +26,7 @@ describe("planner-repository", () => {
         startAt: "2026-04-06T00:00:00.000Z",
         endAt: "2026-04-07T00:00:00.000Z",
       },
-      db as never,
+      db,
     );
 
     expect(db.query).toHaveBeenCalledWith(
@@ -79,7 +79,7 @@ describe("planner-repository", () => {
     };
     const repository = new PlannerRepository();
 
-    const event = await repository.getCalendarEventByExternalEventId("google-evt-2", db as never);
+    const event = await repository.getCalendarEventByExternalEventId("google-evt-2", db);
 
     expect(event).toEqual({
       id: "event-row-2",
@@ -127,7 +127,7 @@ describe("planner-repository", () => {
     };
     const repository = new PlannerRepository();
 
-    const event = await repository.dismissCalendarEvent("event-row-3", db as never);
+    const event = await repository.dismissCalendarEvent("event-row-3", db);
 
     expect(db.query).toHaveBeenCalledWith(
       expect.stringContaining("coalesce(external_updated_at, updated_at)"),
@@ -162,7 +162,7 @@ describe("planner-repository", () => {
         tzOffsetMinutes: -420,
         sourceCalendarIds: ["primary", "work"],
       },
-      db as never,
+      db,
     );
 
     expect(db.query).toHaveBeenCalledWith(
@@ -186,7 +186,7 @@ describe("planner-repository", () => {
           tzOffsetMinutes: -420,
           sourceCalendarIds: ["primary"],
         },
-        db as never,
+        db,
       ),
     ).resolves.toBeNull();
   });
@@ -203,7 +203,7 @@ describe("planner-repository", () => {
         endAt: "2026-04-07T00:00:00.000Z",
       },
       ["primary", "work"],
-      db as never,
+      db,
     );
 
     expect(db.query).toHaveBeenCalledWith(
@@ -251,7 +251,7 @@ describe("planner-repository", () => {
         availableProjects,
         lastValidatedAt: "2026-04-15T12:00:00.000Z",
       },
-      db as never,
+      db,
     );
 
     const [sql, params] = db.query.mock.calls[0] as [string, unknown[]];
@@ -307,7 +307,7 @@ describe("planner-repository", () => {
         category: "work",
         togglProjectId: null,
       },
-      db as never,
+      db,
     );
 
     const [sql, params] = db.query.mock.calls[0] as [string, unknown[]];
@@ -338,7 +338,7 @@ describe("planner-repository", () => {
     };
     const repository = new PlannerRepository();
 
-    await repository.updateTask("84a87ef5-f143-4b9b-9f6b-b7c608d72ac1", { category: "work" }, db as never);
+    await repository.updateTask("84a87ef5-f143-4b9b-9f6b-b7c608d72ac1", { category: "work" }, db);
 
     const [sql, params] = db.query.mock.calls[0] as [string, unknown[]];
     expect(sql).toContain("category = $");
